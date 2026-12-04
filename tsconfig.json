@@ -11,7 +11,9 @@
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
         "target": "es2019",
-        "types": ["node"],
+        "types": [
+            "node"
+        ],
         // For nodejs:
         // "lib": ["esnext"],
         // "types": ["node"],
@@ -41,6 +43,7 @@
         "isolatedModules": true,
         "noUncheckedSideEffectImports": true,
         "moduleDetection": "force",
-        "skipLibCheck": true
+        "skipLibCheck": true,
+        "resolveJsonModule": true
     }
 }
