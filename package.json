@@ -22,12 +22,13 @@
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
     "prettier": "3.10.1",
-    "prisma": "^8.0.0-rc.39",
+    "prisma": "^4.13.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
+    "@prisma/client": "^4.13.0",
     "@prisma/orm-family-sql": "^8.0.0-rc.28",
     "@prisma/orm-framework": "^8.0.0-rc.28",
     "@prisma/orm-postgres": "^8.0.0-rc.28",
