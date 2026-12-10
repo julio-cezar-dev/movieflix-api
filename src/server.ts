@@ -7,8 +7,8 @@ const port = 3000
 const app = express()
 const prisma = new PrismaClient()
 
-app.use(express.json());
-app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.use(express.json())
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument))
 
 app.get("/movies", async (_, res) => {
     const movies = await prisma.movie.findMany({
