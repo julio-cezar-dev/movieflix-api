@@ -133,6 +133,99 @@ app.get("/movies/:genreName", async (req, res) => {
     }
 })
 
+app.put("/genres/:id", async (req, res) => {
+    const id = Number(req.params.id)
+    const { name } = req.body
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).send({ message: "ID inválido" })
+    }
+
+    if (!name || typeof name !== "string" || name.trim() === "") {
+        return res.status(400).send({ message: "Nome de gênero inválido" })
+    }
+
+    try {
+        const genre = await prisma.genre.findUnique({
+            where: {
+                id,
+            },
+        })
+
+        if (!genre) {
+            return res.status(404).send({ message: "Gênero não encontrado" })
+        }
+
+        const existingGenre = await prisma.genre.findFirst({
+            where: {
+                name: { equals: name, mode: "insensitive" },
+                id: { not: Number(id) },
+            },
+        })
+
+        if (existingGenre) {
+            return res
+                .status(409)
+                .send({ message: "Este nome de gênero já existe." })
+        }
+
+        const updatedGenre = await prisma.genre.update({
+            where: {
+                id,
+            },
+            data: {
+                name,
+            },
+        })
+
+        return res.status(200).send(updatedGenre)
+    } catch (error) {
+        return res.status(500).send({
+            message: "Falha ao atualizar o gênero",
+        })
+    }
+})
+
+//Criar rota  com metodo POST
+//Pegar os dados do body da requisição
+//Criar os dados a partir dos dados do body da req utilizando o metodo Create do prisma
+
+app.post("/genres", async (req, res) => {
+    const { name } = req.body
+
+    if (!name || typeof name !== "string" || name.trim() === "") {
+        return res.status(400).send({ message: "Nome de gênero inválido" })
+    }
+
+    const normalizedName = name.trim()
+
+    try {
+        const existingGenre = await prisma.genre.findFirst({
+            where: {
+                name: { equals: normalizedName, mode: "insensitive" },
+            },
+        })
+
+        if (existingGenre) {
+            return res
+                .status(409)
+                .send({ message: "Este nome de gênero já existe" })
+        }
+
+        const genreCreated = await prisma.genre.create({
+            data: {
+                name: normalizedName,
+            },
+        })
+
+        return res.status(201).send(genreCreated)
+    } catch (error) {
+        return res
+            .status(500)
+            .send({ message: "Erro ao cadastrar novo gênero" })
+    }
+})
+
 app.listen(port, () => {
     console.log(`Servidor em execução na porta ${port}`)
 })
