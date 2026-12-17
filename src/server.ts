@@ -10,17 +10,37 @@ const prisma = new PrismaClient()
 app.use(express.json())
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument))
 
-app.get("/movies", async (_, res) => {
-    const movies = await prisma.movie.findMany({
-        orderBy: {
-            title: "asc",
-        },
-        include: {
-            genres: true,
-            languages: true,
-        },
-    })
-    res.json(movies)
+app.get("/movies", async (req, res) => {
+    try {
+        const totalMovies = await prisma.movie.count()
+
+        const averageDuration = await prisma.movie.aggregate({
+            _avg: {
+                duration: true,
+            },
+        })
+
+        const movies = await prisma.movie.findMany({
+            orderBy: {
+                title: "asc",
+            },
+            include: {
+                genres: true,
+                languages: true,
+            },
+        })
+
+        const moviesResponse = {
+            totalMovies,
+            averageDuration: Number(averageDuration._avg.duration?.toFixed(2) ?? 0),
+            movies,
+        }
+        return res.json(moviesResponse)
+    } catch (error) {
+        return res
+            .status(500)
+            .send({ message: "Erro interno ao buscar filmes" })
+    }
 })
 
 app.post("/movies", async (req, res) => {
@@ -260,7 +280,7 @@ app.delete("/genres/:id", async (req, res) => {
             },
         })
 
-        return res.status(200).send({message: "Gênero removido com sucesso"})
+        return res.status(200).send({ message: "Gênero removido com sucesso" })
     } catch (error) {
         return res.status(500).send({ message: "Falha ao deletar gênero" })
     }
