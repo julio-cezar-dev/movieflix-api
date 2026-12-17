@@ -186,10 +186,6 @@ app.put("/genres/:id", async (req, res) => {
     }
 })
 
-//Criar rota  com metodo POST
-//Pegar os dados do body da requisição
-//Criar os dados a partir dos dados do body da req utilizando o metodo Create do prisma
-
 app.post("/genres", async (req, res) => {
     const { name } = req.body
 
@@ -223,6 +219,50 @@ app.post("/genres", async (req, res) => {
         return res
             .status(500)
             .send({ message: "Erro ao cadastrar novo gênero" })
+    }
+})
+
+app.get("/genres", async (req, res) => {
+    try {
+        const genres = await prisma.genre.findMany({
+            orderBy: {
+                name: "asc",
+            },
+        })
+
+        return res.status(200).json(genres)
+    } catch (error) {
+        return res.status(500).send({ message: "Erro ao listar gêneros" })
+    }
+})
+
+app.delete("/genres/:id", async (req, res) => {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).send("ID inválido")
+    }
+
+    try {
+        const genre = await prisma.genre.findUnique({
+            where: {
+                id,
+            },
+        })
+
+        if (!genre) {
+            return res.status(404).send({ message: "Gênero não encontrado" })
+        }
+
+        await prisma.genre.delete({
+            where: {
+                id,
+            },
+        })
+
+        return res.status(200).send({message: "Gênero removido com sucesso"})
+    } catch (error) {
+        return res.status(500).send({ message: "Falha ao deletar gênero" })
     }
 })
 
