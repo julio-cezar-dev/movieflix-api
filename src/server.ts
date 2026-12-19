@@ -2,6 +2,8 @@ import express from "express"
 import { PrismaClient } from "@prisma/client"
 import swaggerUi from "swagger-ui-express"
 import swaggerDocument from "../swagger.json" with { type: "json" }
+// import { title } from "node:process"
+import { Prisma } from "@prisma/client"
 
 const port = 3000
 const app = express()
@@ -9,6 +11,10 @@ const prisma = new PrismaClient()
 
 app.use(express.json())
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument))
+
+// Capturar: pegar o valor de language enviado na query string e armazená-lo em uma variável.
+// Consultar: utilizar esse valor para localizar os filmes que pertencem àquela língua.
+// Responder: retornar os filmes encontrados na requisição.
 
 app.get("/movies", async (req, res) => {
     try {
@@ -20,10 +26,43 @@ app.get("/movies", async (req, res) => {
             },
         })
 
+        const sortBy = req.query.sort ?? "title"
+        const languageBy = req.query.language
+
+        if (sortBy !== "title" && sortBy !== "releaseDate") {
+            return res.status(400).send({
+                message:
+                    "Parâmetro 'sort' inválido. Valores permitidos: 'title' ou 'releaseDate'.",
+            })
+        }
+
+        if (languageBy && typeof languageBy !== "string") {
+            return res.status(400).send({
+                message: "Código de idioma inválido",
+            })
+        }
+
+        let orderBy: Prisma.MovieOrderByWithRelationInput = {
+            title: "asc",
+        }
+
+        if (sortBy === "releaseDate") {
+            orderBy = {
+                release_date: "asc",
+            }
+        }
+
         const movies = await prisma.movie.findMany({
-            orderBy: {
-                title: "asc",
-            },
+            ...(languageBy
+                ? {
+                      where: {
+                          languages: {
+                              code: languageBy,
+                          },
+                      },
+                  }
+                : {}),
+            orderBy,
             include: {
                 genres: true,
                 languages: true,
@@ -32,14 +71,19 @@ app.get("/movies", async (req, res) => {
 
         const moviesResponse = {
             totalMovies,
-            averageDuration: Number(averageDuration._avg.duration?.toFixed(2) ?? 0),
+            averageDuration: Number(
+                averageDuration._avg.duration?.toFixed(2) ?? 0
+            ),
             movies,
         }
+
         return res.json(moviesResponse)
     } catch (error) {
-        return res
-            .status(500)
-            .send({ message: "Erro interno ao buscar filmes" })
+        console.log(error)
+
+        return res.status(500).send({
+            message: "Erro interno ao buscar filmes",
+        })
     }
 })
 
@@ -283,6 +327,30 @@ app.delete("/genres/:id", async (req, res) => {
         return res.status(200).send({ message: "Gênero removido com sucesso" })
     } catch (error) {
         return res.status(500).send({ message: "Falha ao deletar gênero" })
+    }
+})
+
+app.patch("/languages/:id", async (req, res) => {
+    try {
+        const id = Number(req.params.id)
+
+        const { code } = req.body
+
+        await prisma.language.update({
+            where: {
+                id,
+            },
+            data: {
+                code: code,
+            },
+        })
+
+        return res.status(200).send({ message: "Code registrado com sucesso" })
+    } catch (error) {
+        console.log(error)
+        return res
+            .status(500)
+            .send({ message: "Falha ao registrar o code do idioma" })
     }
 })
 
